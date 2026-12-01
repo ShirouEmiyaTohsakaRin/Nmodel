@@ -2,8 +2,9 @@ model_config:
   target: src.models.lrm_mesh.InstantMesh
   params:
     encoder_feat_dim: 768
-    encoder_freeze: false
-    encoder_model_name: facebook/dino-vitb16
+    # encoder_freeze: false
+    # encoder_model_name: facebook/dino-vitb16
+    dinov3_root: ../DINOv3  # 从 InstantMesh 项目根目录启动。
     transformer_dim: 1024
     transformer_layers: 12
     transformer_heads: 16
@@ -17,6 +18,7 @@ model_config:
 
 infer_config:
   unet_path: ckpts/diffusion_pytorch_model.bin
-  model_path: ckpts/instant_mesh_base.ckpt
+  # model_path: ckpts/instant_mesh_base.ckpt
+  model_path: ckpts/instant_mesh_base_dinov3.ckpt  # 推理需要同规格的 DINOv3 网格权重。
   texture_resolution: 1024
   render_resolution: 512

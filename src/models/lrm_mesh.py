@@ -18,9 +18,9 @@ import torch.nn as nn
 import nvdiffrast.torch as dr
 from einops import rearrange, repeat
 
-from .encoder.dino_wrapper import DinoWrapper
-from .encoder.dinov3_wrapper import DinoV3Wrapper ## 新采用的dinov3
-
+# 旧版网格模型使用 DINO v1，保留这行方便对照原实现。
+# from .encoder.dino_wrapper import DinoWrapper
+from .encoder.dinov3_wrapper import DinoV3Wrapper
 
 from .decoder.transformer import TriplaneTransformer
 from .renderer.synthesizer_mesh import TriplaneSynthesizer
@@ -30,17 +30,15 @@ from .geometry.rep_3d.flexicubes_geometry import FlexiCubesGeometry
 from ..utils.mesh_util import xatlas_uvmap
 
 
-
-
-
 class InstantMesh(nn.Module):
     """
     Full model of the large reconstruction model.
     """
     def __init__(
         self, 
-        encoder_freeze: bool = False, 
-        encoder_model_name: str = 'facebook/dino-vitb16', 
+        # 以下两个参数只用于旧版 DINO v1。
+        # encoder_freeze: bool = False,
+        # encoder_model_name: str = 'facebook/dino-vitb16',
         encoder_feat_dim: int = 768,
         transformer_dim: int = 1024, 
         transformer_layers: int = 16, 
@@ -52,7 +50,7 @@ class InstantMesh(nn.Module):
         grid_res: int = 128, 
         grid_scale: float = 2.0,
 
-        dinov3_root: str | None = None, ## dinov3 root path
+        dinov3_root: str = "../DINOv3",
     ):
         super().__init__()
         
@@ -63,22 +61,14 @@ class InstantMesh(nn.Module):
 
         # modules
 
-        # 原版直接创建 DINO v1
-
+        # 原版把每张图及其相机参数送进 DINO v1：
         # self.encoder = DinoWrapper(
         #     model_name=encoder_model_name,
         #     freeze=encoder_freeze,
         # )
 
-        # 新版使用 DINO v3，如果 dinov3_root 不为 None，则使用 DINO v3，否则使用 DINO v1
-        if dinov3_root is not None:
-            self.encoder = DinoV3Wrapper(dinov3_root)
-        else:
-            self.encoder = DinoWrapper(
-                model_name=encoder_model_name,
-                freeze=encoder_freeze,
-            )
-
+        # 现在由 DINOv3 提取图像特征，再加上该视角的相机信息，交给原来的三平面解码器。
+        self.encoder = DinoV3Wrapper(dinov3_root)
 
         self.transformer = TriplaneTransformer(
             inner_dim=transformer_dim, 

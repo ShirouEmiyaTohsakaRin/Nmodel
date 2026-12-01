@@ -65,16 +65,13 @@ class MVRecon(pl.LightningModule):
                     sd_fc[k] = v
             sd_fc = {k.replace('lrm_generator.', ''): v for k, v in sd_fc.items()}
 
-            #这块是为了加载dinov3的权重，如果配置文件中指定了dinov3_root路径，则会过滤掉encoder相关的权重，只保留其他部分的权重
-            if lrm_generator_config["params"].get("dinov3_root"):
-                sd_fc = {
-                    key: value
-                    for key, value in sd_fc.items()
-                    if not key.startswith("encoder.")
-                }
+            # 用旧模型起步时只借用重建部分，DINOv3 主干从自己的 .pth 文件加载。
+            # 用已经训练过的 DINOv3 网格模型起步时，相机投影等参数也应完整载入。
+            has_dinov3 = any(k.startswith('encoder.backbone.') for k in sd_fc)
+            if not has_dinov3:
+                sd_fc = {k: v for k, v in sd_fc.items() if not k.startswith('encoder.')}
 
-            # missing `net_deformation` and `net_weight` parameters
-            self.lrm_generator.load_state_dict(sd_fc, strict=False)
+            self.lrm_generator.load_state_dict(sd_fc, strict=has_dinov3)
             print(f'Loaded weights from {init_ckpt}')
         
         self.validation_step_outputs = []

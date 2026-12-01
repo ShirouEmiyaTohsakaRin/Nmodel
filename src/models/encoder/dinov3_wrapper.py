@@ -22,6 +22,7 @@ class DinoV3Wrapper(nn.Module):
         self.backbone.load_state_dict(
             torch.load(checkpoint, map_location="cpu", weights_only=True)
         )
+        # 主干负责看图；训练时，相机投影层学习每张图是从哪个角度拍的。
         self.backbone.requires_grad_(False)
         self.camera_proj = nn.Linear(16, 768)
 
@@ -43,6 +44,7 @@ class DinoV3Wrapper(nn.Module):
         with torch.no_grad():
             pixels = (images.flatten(0, 1) - self.mean) / self.std
             features = self.backbone.forward_features(pixels)
+            # 保留整张图的特征和各个小图块的特征，按原解码器需要的顺序排列。
             tokens = torch.cat(
                 (
                     features["x_norm_clstoken"].unsqueeze(1),
